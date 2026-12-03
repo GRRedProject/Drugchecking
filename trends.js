@@ -186,7 +186,7 @@ function render(records) {
 }
 async function init() {
   try {
-    const response = await fetch('data/records.json'); if (!response.ok) throw new Error('Data unavailable'); allRecords = (await response.json()).records || [];
+    const response = await fetch('data/records.json', { cache: 'no-store' }); if (!response.ok) throw new Error('Data unavailable'); allRecords = (await response.json()).records || [];
     populateTrendFilters(allRecords);
     $('#applyDateRange').addEventListener('click', () => { $('#rangeSixMonths').setAttribute('aria-pressed', 'false'); $('#rangeThreeMonths').setAttribute('aria-pressed', 'false'); applyDateRange(); });
     $('#rangeSixMonths').addEventListener('click', () => { defaultDateRange(6); $('#rangeSixMonths').setAttribute('aria-pressed', 'true'); $('#rangeThreeMonths').setAttribute('aria-pressed', 'false'); applyDateRange(); });
