@@ -3,6 +3,8 @@
 import json
 import subprocess
 import sys
+import time
+from urllib.request import Request, urlopen
 from pathlib import Path
 
 from server import fetch_safe_records
@@ -10,6 +12,9 @@ from server import fetch_safe_records
 
 ROOT = Path(__file__).resolve().parent
 SNAPSHOT = ROOT / "data" / "records.json"
+GITHUB_RUNS_URL = "https://api.github.com/repos/GRRedProject/Drugchecking/actions/workflows/deploy-pages.yml/runs?per_page=20"
+SITE_URL = "https://grredproject.github.io/Drugchecking"
+PUBLISH_TIMEOUT_SECONDS = 900
 
 
 def git(*args, capture_output=False):
@@ -20,6 +25,52 @@ def git(*args, capture_output=False):
         text=True,
         capture_output=capture_output,
     )
+
+
+def github_json(url):
+    request = Request(url, headers={
+        "Accept": "application/vnd.github+json",
+        "User-Agent": "StreetCheck-data-publisher",
+    })
+    with urlopen(request, timeout=30) as response:
+        return json.load(response)
+
+
+def wait_for_site(commit_sha, expected_records):
+    deadline = time.monotonic() + PUBLISH_TIMEOUT_SECONDS
+    print("Waiting for GitHub to publish the website...")
+    while time.monotonic() < deadline:
+        runs = github_json(GITHUB_RUNS_URL).get("workflow_runs", [])
+        run = next((item for item in runs if item.get("head_sha") == commit_sha), None)
+        if run and run.get("status") == "completed":
+            if run.get("conclusion") != "success":
+                print(f"The website deployment failed: {run.get('html_url', '')}")
+                return False
+
+            print("Deployment finished. Checking the live data...")
+            live_url = f"{SITE_URL}/data/records.json?publish={commit_sha}"
+            while time.monotonic() < deadline:
+                request = Request(live_url, headers={
+                    "Cache-Control": "no-cache",
+                    "Pragma": "no-cache",
+                    "User-Agent": "StreetCheck-data-publisher",
+                })
+                with urlopen(request, timeout=30) as response:
+                    live_records = json.load(response).get("records", [])
+                if live_records == expected_records:
+                    print(f"Website updated: {SITE_URL}/")
+                    print(f"Deployment details: {run.get('html_url', '')}")
+                    return True
+                time.sleep(10)
+            print("The deployment succeeded, but the live data did not match yet.")
+            print(f"Check the site and deployment: {run.get('html_url', '')}")
+            return False
+        time.sleep(10)
+
+    print("Timed out while waiting for the website deployment.")
+    if run:
+        print(f"Check the deployment status: {run.get('html_url', '')}")
+    return False
 
 
 def main():
@@ -67,8 +118,8 @@ def main():
     git("commit", "-m", "Refresh published sample data")
     print(f"Pushing the data update from branch {branch}...")
     git("push", "origin", branch)
-    print("Done. GitHub Actions will publish the updated website shortly.")
-    return 0
+    commit_sha = git("rev-parse", "HEAD", capture_output=True).stdout.strip()
+    return 0 if wait_for_site(commit_sha, unique_records) else 1
 
 
 if __name__ == "__main__":

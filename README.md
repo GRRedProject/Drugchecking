@@ -12,7 +12,7 @@ After the GitHub Pages workflow completes, the dashboard is available at:
 
 ## Refresh the published snapshot
 
-When new results are in the local PostgreSQL database, double-click **Update Website Data.bat** in this folder. It refreshes the approved snapshot and pushes it to GitHub; GitHub Actions then updates the website. Leave the window open until it says the publish is done.
+When new results are in the local PostgreSQL database, double-click **Update Website Data.bat** in this folder. It refreshes the approved snapshot, pushes it to GitHub, waits for GitHub Actions to publish the site, and checks that the live data matches. Leave the window open until it says **Website updated**. If publishing fails, it prints the deployment link.
 
 You can also run it from PowerShell:
 
