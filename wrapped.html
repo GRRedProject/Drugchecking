@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="A 2026 recap of StreetCheck drug-checking samples and results in West Michigan." />
+    <title>StreetCheck | 2026 Wrapped</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Work+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css?v=mobile-polish-1" />
+    <link rel="stylesheet" href="wrapped.css?v=wrapped-2026-1" />
+  </head>
+  <body>
+    <main>
+      <nav class="nav wrap">
+        <a class="brand" href="https://redproject.org"><img class="brand-logo" src="assets/grand-rapids-red-project-logo.png" alt="Grand Rapids Red Project"><span class="brand-title">Drug Checking</span></a>
+        <div class="nav-actions">
+          <a class="page-link" href="index.html">Drug Trends</a>
+          <a class="page-link" href="samples.html">Explore samples</a>
+          <a class="page-link active" href="wrapped.html" aria-current="page">2026 Wrapped</a>
+          <a class="page-link" href="resources.html">Resources</a>
+          <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to dark theme" title="Switch to dark theme"><span aria-hidden="true">◐</span><span class="theme-label">Dark</span></button>
+        </div>
+      </nav>
+
+      <section class="wrap wrapped-hero" aria-labelledby="wrapped-title">
+        <div class="wrapped-hero-copy">
+          <p class="wrapped-eyebrow">StreetCheck · 2026 recap</p>
+          <h1 id="wrapped-title">A year in the samples.</h1>
+          <p class="wrapped-deck">A look back at what local drug checking found this year, one tested sample at a time.</p>
+          <p class="wrapped-window" id="dataWindow">Loading 2026 records…</p>
+        </div>
+        <div class="wrapped-total" aria-label="2026 sample count">
+          <strong id="sampleTotal">—</strong>
+          <span>samples logged</span>
+          <small id="townSummary"></small>
+        </div>
+        <span class="wrapped-orbit orbit-one" aria-hidden="true"></span>
+        <span class="wrapped-orbit orbit-two" aria-hidden="true"></span>
+      </section>
+
+      <section class="wrap wrapped-section" aria-labelledby="year-at-a-glance">
+        <div class="wrapped-section-heading"><p class="kicker">The quick recap</p><h2 id="year-at-a-glance">Your year, at a glance</h2></div>
+        <div class="wrapped-stat-grid">
+          <article class="wrapped-stat-card wrapped-card-coral"><p class="wrapped-card-label">Most common suspected substance</p><strong id="topSuspectedCount">—</strong><h3 id="topSuspectedName">Loading</h3><p id="topSuspectedNote" class="wrapped-card-note"></p></article>
+          <article class="wrapped-stat-card wrapped-card-lime"><p class="wrapped-card-label">Most common sample form</p><strong id="topFormCount">—</strong><h3 id="topFormName">Loading</h3><p id="topFormNote" class="wrapped-card-note"></p></article>
+          <article class="wrapped-stat-card wrapped-card-dark"><p class="wrapped-card-label">Busiest month</p><strong id="peakMonthCount">—</strong><h3 id="peakMonthName">Loading</h3><p class="wrapped-card-note">samples acquired</p></article>
+          <article class="wrapped-stat-card wrapped-card-light"><p class="wrapped-card-label">Where samples came from</p><div id="townStats" class="wrapped-town-stats"></div><p class="wrapped-card-note">of the samples logged</p></article>
+        </div>
+      </section>
+
+      <section class="wrap wrapped-section wrapped-results-section" aria-labelledby="results-title">
+        <div class="wrapped-section-heading"><p class="kicker">What showed up</p><h2 id="results-title">Findings that stood out</h2><p class="wrapped-muted">Substances can appear together, so these counts overlap.</p></div>
+        <div class="wrapped-findings-layout">
+          <article class="wrapped-feature-card">
+            <p class="wrapped-card-label">A notable 2026 finding</p>
+            <h3>Medetomidine</h3>
+            <div class="wrapped-method-stats">
+              <div><strong id="medLabCount">—</strong><span>lab result records</span><small id="medLabRate"></small></div>
+              <div><strong id="medFtirCount">—</strong><span>FTIR records</span><small>includes question-mark entries</small></div>
+            </div>
+            <p class="wrapped-feature-note">These are separate testing methods; a sample may appear in both counts.</p>
+          </article>
+          <article class="wrapped-ranking-card">
+            <p class="wrapped-card-label">Repeat appearances</p>
+            <h3>Top FTIR findings</h3>
+            <p class="wrapped-muted">Number of 2026 FTIR records listing each finding.</p>
+            <ol id="ftirRankings" class="wrapped-rankings"></ol>
+            <p id="ftirTestCount" class="wrapped-card-note"></p>
+          </article>
+        </div>
+      </section>
+
+      <section class="wrap wrapped-section" aria-labelledby="month-title">
+        <div class="wrapped-section-heading"><p class="kicker">The year in rhythm</p><h2 id="month-title">When samples came in</h2><p class="wrapped-muted">Monthly counts by acquisition date. The latest month may be incomplete.</p></div>
+        <figure class="wrapped-month-chart" aria-labelledby="month-title">
+          <div id="monthBars" class="wrapped-month-bars" role="img" aria-label="Monthly sample counts for 2026"></div>
+          <figcaption id="monthPeakCaption" class="wrapped-chart-caption"></figcaption>
+        </figure>
+      </section>
+
+      <section class="wrap wrapped-footnote">
+        <p><strong>A note about these numbers:</strong> This recap describes samples submitted for testing through StreetCheck, not all substance use in the community. Suspected substances are what samples were believed to be before testing. Results reflect the methods recorded for each sample.</p>
+        <a class="text-link" href="samples.html">Explore the sample records →</a>
+      </section>
+    </main>
+    <template id="wrappedErrorTemplate"><section class="wrap wrapped-error"><p class="kicker">Recap unavailable</p><h2>We couldn’t load the sample data.</h2><p class="wrapped-muted">Refresh the page and try again.</p></section></template>
+    <script src="resources.js"></script>
+    <script src="wrapped.js?v=wrapped-2026-1"></script>
+  </body>
+</html>
