@@ -40,22 +40,36 @@ function containsFinding(record, method, finding) {
   return new RegExp(`\\b${finding}\\b`, 'i').test(resultText(record, method));
 }
 
-function uniqueLabResultNameCount(records) {
+function labResultNameFrequencies(records) {
   const nonSubstanceResults = new Set([
     'no compounds of interest detected',
     'pending identification',
     'pending nitazene',
     'sample damaged in transit',
   ]);
-  const names = new Set();
+  const names = new Map();
   records.forEach((record) => {
+    const seen = new Set();
     resultText(record, 'lab').split('|').forEach((value) => {
       const name = value.replace(/\s+\((?:primary|trace|major)\)$/i, '').trim();
       const key = name.toLocaleLowerCase().replace(/\s+/g, ' ');
-      if (key && !nonSubstanceResults.has(key)) names.add(key);
+      if (!key || nonSubstanceResults.has(key) || seen.has(key)) return;
+      seen.add(key);
+      const current = names.get(key) || { name, count: 0 };
+      current.count += 1;
+      names.set(key, current);
     });
   });
-  return names.size;
+  return [...names.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+}
+
+function renderLabResultNames(frequencies) {
+  const query = $('#substanceSearch').value.trim().toLocaleLowerCase();
+  const filtered = frequencies.filter((item) => item.name.toLocaleLowerCase().includes(query));
+  $('#substanceListStatus').textContent = `Showing ${filtered.length.toLocaleString()} of ${frequencies.length.toLocaleString()} names`;
+  $('#substanceList').innerHTML = filtered.length
+    ? filtered.map((item) => `<li><span>${escapeHTML(item.name)}</span><strong>${item.count.toLocaleString()} samples</strong></li>`).join('')
+    : '<li class="wrapped-empty-result">No substance names match your search.</li>';
 }
 
 function renderTownStats(records) {
@@ -134,8 +148,12 @@ function renderWrapped(records) {
 
   const labRecords = samples.filter((record) => resultText(record, 'lab'));
   const ftirRecords = samples.filter((record) => resultText(record, 'ftir'));
-  $('#distinctLabCount').textContent = uniqueLabResultNameCount(labRecords).toLocaleString();
+  const labNameFrequencies = labResultNameFrequencies(labRecords);
+  $('#distinctLabCount').textContent = labNameFrequencies.length.toLocaleString();
   $('#distinctLabNote').textContent = `across ${labRecords.length.toLocaleString()} samples with lab results.`;
+  $('#substanceListTotal').textContent = `${labNameFrequencies.length.toLocaleString()} names`;
+  $('#substanceSearch').addEventListener('input', () => renderLabResultNames(labNameFrequencies));
+  renderLabResultNames(labNameFrequencies);
   const medLabCount = labRecords.filter((record) => containsFinding(record, 'lab', 'medetomidine')).length;
   const medFtirCount = ftirRecords.filter((record) => containsFinding(record, 'ftir', 'medetomidine')).length;
   $('#medLabCount').textContent = medLabCount.toLocaleString();

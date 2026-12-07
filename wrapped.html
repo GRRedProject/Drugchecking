@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Work+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="styles.css?v=mobile-polish-1" />
-    <link rel="stylesheet" href="wrapped.css?v=wrapped-2026-1" />
+    <link rel="stylesheet" href="wrapped.css?v=wrapped-2026-2" />
   </head>
   <body>
     <main>
@@ -50,6 +50,19 @@
         </div>
       </section>
 
+      <section class="wrap wrapped-substance-section" aria-labelledby="substance-list-title">
+        <div class="wrapped-section-heading"><p class="kicker">Browse the results</p><h2 id="substance-list-title">Which substances were listed?</h2><p class="wrapped-muted">Search the distinct names reported in this year’s complementary lab results.</p></div>
+        <details class="wrapped-substance-details">
+          <summary><span>Show the substance list</span><strong id="substanceListTotal">Loading</strong></summary>
+          <div class="wrapped-substance-content">
+            <label class="wrapped-search" for="substanceSearch">Search by name<input id="substanceSearch" type="search" placeholder="For example, medetomidine" /></label>
+            <p class="wrapped-list-status" id="substanceListStatus" aria-live="polite"></p>
+            <ul class="wrapped-substances" id="substanceList"></ul>
+          </div>
+        </details>
+        <p class="wrapped-list-note">Some entries are additives, fillers, or other compounds. Alternate names may appear separately, and this list does not mean the substances were newly discovered in 2026.</p>
+      </section>
+
       <section class="wrap wrapped-section wrapped-results-section" aria-labelledby="results-title">
         <div class="wrapped-section-heading"><p class="kicker">What showed up</p><h2 id="results-title">Findings that stood out</h2><p class="wrapped-muted">Substances can appear together, so these counts overlap.</p></div>
         <div class="wrapped-findings-layout">
@@ -87,6 +100,6 @@
     </main>
     <template id="wrappedErrorTemplate"><section class="wrap wrapped-error"><p class="kicker">Recap unavailable</p><h2>We couldn’t load the sample data.</h2><p class="wrapped-muted">Refresh the page and try again.</p></section></template>
     <script src="resources.js"></script>
-    <script src="wrapped.js?v=wrapped-2026-2"></script>
+    <script src="wrapped.js?v=wrapped-2026-3"></script>
   </body>
 </html>
