@@ -59,6 +59,7 @@
 .wrapped-feature-card .wrapped-card-label{color:#d3ff82}
 .wrapped-feature-card h3{margin:0;font:800 clamp(30px,4vw,45px)/1 Work Sans,Arial,sans-serif;letter-spacing:-.06em}
 .wrapped-method-stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:26px}
+.wrapped-method-stats.wrapped-lab-only-stat{grid-template-columns:1fr}
 .wrapped-method-stats>div{display:grid;align-content:start;gap:6px;padding:15px 13px;border:1px solid #ffffff35;background:#ffffff0a}
 .wrapped-method-stats strong{color:#d3ff82;font:800 42px/1 Work Sans,Arial,sans-serif;letter-spacing:-.06em}
 .wrapped-method-stats span{font-size:12px;font-weight:700;line-height:1.3}
