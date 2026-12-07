@@ -40,6 +40,24 @@ function containsFinding(record, method, finding) {
   return new RegExp(`\\b${finding}\\b`, 'i').test(resultText(record, method));
 }
 
+function uniqueLabResultNameCount(records) {
+  const nonSubstanceResults = new Set([
+    'no compounds of interest detected',
+    'pending identification',
+    'pending nitazene',
+    'sample damaged in transit',
+  ]);
+  const names = new Set();
+  records.forEach((record) => {
+    resultText(record, 'lab').split('|').forEach((value) => {
+      const name = value.replace(/\s+\((?:primary|trace|major)\)$/i, '').trim();
+      const key = name.toLocaleLowerCase().replace(/\s+/g, ' ');
+      if (key && !nonSubstanceResults.has(key)) names.add(key);
+    });
+  });
+  return names.size;
+}
+
 function renderTownStats(records) {
   const counts = new Map();
   records.forEach((record) => {
@@ -114,16 +132,10 @@ function renderWrapped(records) {
     $('#topSuspectedNote').textContent = `of ${samples.length.toLocaleString()} samples; suspected labels can overlap.`;
   }
 
-  const forms = countValues(samples, 'sampleForm');
-  const recordedForms = samples.filter((record) => String(record.sampleForm || '').trim()).length;
-  if (forms[0]) {
-    $('#topFormCount').textContent = forms[0].count.toLocaleString();
-    $('#topFormName').textContent = forms[0].name;
-    $('#topFormNote').textContent = `of ${recordedForms.toLocaleString()} samples with a form recorded.`;
-  }
-
   const labRecords = samples.filter((record) => resultText(record, 'lab'));
   const ftirRecords = samples.filter((record) => resultText(record, 'ftir'));
+  $('#distinctLabCount').textContent = uniqueLabResultNameCount(labRecords).toLocaleString();
+  $('#distinctLabNote').textContent = `across ${labRecords.length.toLocaleString()} samples with lab results.`;
   const medLabCount = labRecords.filter((record) => containsFinding(record, 'lab', 'medetomidine')).length;
   const medFtirCount = ftirRecords.filter((record) => containsFinding(record, 'ftir', 'medetomidine')).length;
   $('#medLabCount').textContent = medLabCount.toLocaleString();
