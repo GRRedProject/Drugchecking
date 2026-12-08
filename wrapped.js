@@ -31,38 +31,69 @@ function countValues(records, field) {
   return [...counts.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
 }
 
-function labResultText(record) {
-  return String(record.labTestingSubstances || '').trim() || String(record.labTestingResults || '').trim();
+const nonSubstanceResults = new Set([
+  'no compounds of interest detected',
+  'pending identification',
+  'pending nitazene',
+  'sample damaged in transit',
+]);
+const findingAliases = new Map([
+  ['fentanyl', 'Fentanyl'], ['fentanyl hcl / analogue', 'Fentanyl'], ['fentanyl hcl/analogue', 'Fentanyl'],
+  ['heroin', 'Heroin'], ['heroin hcl', 'Heroin'], ['cocaine', 'Cocaine'], ['cocaine hcl', 'Cocaine'], ['cocaine freebase (crack)', 'Cocaine'],
+  ['diphenhydramine (benadryl)', 'Diphenhydramine'], ['benadryl', 'Diphenhydramine'],
+  ['paracetamol (acetaminophen)', 'Acetaminophen'],
+  ['methylenedioxymethamphetamine (mdma)', 'MDMA'], ['3,4-mdma', 'MDMA'],
+  ['n,n-dimethyltryptamine (dmt)', 'DMT'],
+  ['4-anpp', '4-ANPP'], ['medetomidine', 'Medetomidine'],
+  ['6-monoacetylmorphine', '6-Monoacetylmorphine'], ['6-monoacetylmorphine (6-mam)', '6-Monoacetylmorphine'], ['6-mono acetyl morphine', '6-Monoacetylmorphine'],
+  ['p-fluorofentanyl', 'Para-fluorofentanyl'], ['para-fluorofentanyl', 'Para-fluorofentanyl'],
+  ['despropionyl para-fluorofentanyl', 'Despropionyl P-Fluorofentanyl'], ['despropionyl p-fluorofentanyl', 'Despropionyl P-Fluorofentanyl'],
+  ['n-phenethyl-n-phenylprionamide', 'N-Phenethyl-N-Phenylpropionamide'],
+  ['n-phenethyl-n-phenylpropionamide', 'N-Phenethyl-N-Phenylpropionamide'],
+  ['methylsulfonylmethane (msm or dimethyl sulfone)', 'Dimethyl Sulfone (MSM)'],
+  ['dimethyl sulfone (methylsulfonylmethane msm)', 'Dimethyl Sulfone (MSM)'],
+  ['aspirin', 'Acetylsalicylic Acid (Aspirin)'], ['acetylsalicylic acid', 'Acetylsalicylic Acid (Aspirin)'],
+]);
+
+function resultText(record, method) {
+  if (method === 'lab') return String(record.labTestingSubstances || '').trim() || String(record.labTestingResults || '').trim();
+  return String(record.ftirSubstances || '').trim() || String(record.ftirResult || '').trim();
 }
 
-function containsLabFinding(record, finding) {
-  return new RegExp(`\\b${finding}\\b`, 'i').test(labResultText(record));
+function canonicalFinding(value) {
+  const name = value.replace(/\s+\((?:primary|trace|major)\)$/i, '').trim().replace(/[?]+$/, '').replace(/[.]+$/, '').trim();
+  const key = name.toLocaleLowerCase().replace(/\s+/g, ' ');
+  if (!key || nonSubstanceResults.has(key)) return '';
+  return findingAliases.get(key) || name;
 }
 
-function labResultNameFrequencies(records) {
-  const nonSubstanceResults = new Set([
-    'no compounds of interest detected',
-    'pending identification',
-    'pending nitazene',
-    'sample damaged in transit',
-  ]);
-  const names = new Map();
-  records.forEach((record) => {
-    const seen = new Set();
-    labResultText(record).split('|').forEach((value) => {
-      const name = value.replace(/\s+\((?:primary|trace|major)\)$/i, '').trim();
+function sampleFindings(record) {
+  const findings = new Map();
+  ['lab', 'ftir'].forEach((method) => {
+    resultText(record, method).split('|').forEach((value) => {
+      const name = canonicalFinding(value);
       const key = name.toLocaleLowerCase().replace(/\s+/g, ' ');
-      if (!key || nonSubstanceResults.has(key) || seen.has(key)) return;
-      seen.add(key);
-      const current = names.get(key) || { name, count: 0 };
-      current.count += 1;
-      names.set(key, current);
+      if (key && !findings.has(key)) findings.set(key, name);
     });
   });
+  return findings;
+}
+
+function hasTestResults(record) {
+  return Boolean(resultText(record, 'lab') || resultText(record, 'ftir'));
+}
+
+function sampleFindingFrequencies(records) {
+  const names = new Map();
+  records.forEach((record) => sampleFindings(record).forEach((name, key) => {
+    const current = names.get(key) || { name, count: 0 };
+    current.count += 1;
+    names.set(key, current);
+  }));
   return [...names.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
 }
 
-function renderLabResultNames(frequencies) {
+function renderSubstanceNames(frequencies) {
   const query = $('#substanceSearch').value.trim().toLocaleLowerCase();
   const filtered = frequencies.filter((item) => item.name.toLocaleLowerCase().includes(query));
   $('#substanceListStatus').textContent = `Showing ${filtered.length.toLocaleString()} of ${frequencies.length.toLocaleString()} names`;
@@ -83,25 +114,11 @@ function renderTownStats(records) {
   $('#townStats').innerHTML = entries.map(([town, count]) => `<div class="wrapped-town-row"><span>${escapeHTML(town)}</span><strong>${count.toLocaleString()}</strong><i><b style="width:${(count / maximum * 100).toFixed(1)}%"></b></i></div>`).join('');
 }
 
-function renderLabRankings(records) {
-  const counts = new Map();
-  records.forEach((record) => {
-    const values = new Map();
-    labResultText(record).split('|').map((value) => value.replace(/\s+\((?:primary|trace|major)\)$/i, '').trim()).filter(Boolean).forEach((value) => {
-      const key = value.toLocaleLowerCase();
-      if (!values.has(key)) values.set(key, value);
-    });
-    values.forEach((value, key) => {
-      const current = counts.get(key) || { name: value, count: 0 };
-      current.count += 1;
-      counts.set(key, current);
-    });
-  });
-  const findings = [...counts.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
-  const top = findings.filter((item) => !/^(no compounds of interest detected|pending identification|pending nitazene|sample damaged in transit)$/i.test(item.name)).slice(0, 5);
+function renderFindingRankings(records) {
+  const top = sampleFindingFrequencies(records).slice(0, 5);
   const maximum = Math.max(1, ...top.map((item) => item.count));
-  $('#labRankings').innerHTML = top.map((item) => `<li><div class="wrapped-ranking-head"><span>${escapeHTML(item.name)}</span><strong>${item.count.toLocaleString()}</strong></div><i><b style="width:${(item.count / maximum * 100).toFixed(1)}%"></b></i></li>`).join('');
-  $('#labTestCount').textContent = `${records.length.toLocaleString()} samples had complementary lab results.`;
+  $('#findingRankings').innerHTML = top.map((item) => `<li><div class="wrapped-ranking-head"><span>${escapeHTML(item.name)}</span><strong>${item.count.toLocaleString()}</strong></div><i><b style="width:${(item.count / maximum * 100).toFixed(1)}%"></b></i></li>`).join('');
+  $('#resultSampleCount').textContent = `${records.length.toLocaleString()} samples had FTIR or lab results.`;
 }
 
 function renderMonthBars(records) {
@@ -112,20 +129,20 @@ function renderMonthBars(records) {
   });
   const maximum = Math.max(1, ...counts);
   const formatter = new Intl.DateTimeFormat('en-US', { month: 'short' });
-  $('#monthBars').setAttribute('aria-label', `Monthly 2026 lab-result sample counts: ${counts.map((count, month) => `${formatter.format(new Date(year, month, 1))} ${count}`).join(', ')}`);
+  $('#monthBars').setAttribute('aria-label', `Monthly 2026 sample counts with test results: ${counts.map((count, month) => `${formatter.format(new Date(year, month, 1))} ${count}`).join(', ')}`);
   $('#monthBars').innerHTML = counts.map((count, month) => {
     const date = new Date(year, month, 1);
     const label = formatter.format(date);
     const height = count ? Math.max(8, count / maximum * 100) : 0;
-    return `<div class="wrapped-month-bar" title="${label}: ${count} lab-result samples"><strong>${count || ''}</strong><i><b style="height:${height.toFixed(1)}%"></b></i><span>${label}</span></div>`;
+    return `<div class="wrapped-month-bar" title="${label}: ${count} samples with results"><strong>${count || ''}</strong><i><b style="height:${height.toFixed(1)}%"></b></i><span>${label}</span></div>`;
   }).join('');
   const peak = Math.max(...counts);
   const peakMonths = counts.map((count, index) => count === peak ? formatter.format(new Date(year, index, 1)) : '').filter(Boolean);
   $('#peakMonthCount').textContent = peak.toLocaleString();
   $('#peakMonthName').textContent = peakMonths.join(' + ');
   $('#monthPeakCaption').textContent = peakMonths.length > 1
-    ? `${peakMonths.join(' and ')} tied for the busiest month, with ${peak} samples with lab results each.`
-    : `${peakMonths[0]} was the busiest month, with ${peak} samples with lab results.`;
+    ? `${peakMonths.join(' and ')} tied for the busiest month, with ${peak} samples with results each.`
+    : `${peakMonths[0]} was the busiest month, with ${peak} samples with results.`;
 }
 
 function renderWrapped(records) {
@@ -133,31 +150,31 @@ function renderWrapped(records) {
     const date = sampleDate(record.acquiredOn);
     return date && date.getFullYear() === year;
   });
-  const samples = yearRecords.filter((record) => labResultText(record));
-  if (!samples.length) throw new Error('No 2026 sample records were found.');
+  const samples = yearRecords.filter(hasTestResults);
+  if (!samples.length) throw new Error('No 2026 test-result records were found.');
 
   const dates = samples.map((record) => sampleDate(record.acquiredOn)).sort((a, b) => a - b);
   $('#sampleTotal').textContent = samples.length.toLocaleString();
-  $('#dataWindow').textContent = `Lab-result samples acquired ${displayDate(dates[0])} – ${displayDate(dates[dates.length - 1])}`;
+  $('#dataWindow').textContent = `Samples with results acquired ${displayDate(dates[0])} – ${displayDate(dates[dates.length - 1])}`;
   renderTownStats(samples);
 
   const topSuspected = countValues(samples, 'suspected')[0];
   if (topSuspected) {
     $('#topSuspectedCount').textContent = topSuspected.count.toLocaleString();
     $('#topSuspectedName').textContent = topSuspected.name;
-    $('#topSuspectedNote').textContent = `of ${samples.length.toLocaleString()} lab-result samples; suspected labels can overlap.`;
+    $('#topSuspectedNote').textContent = `of ${samples.length.toLocaleString()} samples with test results; suspected labels can overlap.`;
   }
 
-  const labNameFrequencies = labResultNameFrequencies(samples);
-  $('#distinctLabCount').textContent = labNameFrequencies.length.toLocaleString();
-  $('#distinctLabNote').textContent = `across ${samples.length.toLocaleString()} samples with lab results.`;
-  $('#substanceListTotal').textContent = `${labNameFrequencies.length.toLocaleString()} names`;
-  $('#substanceSearch').addEventListener('input', () => renderLabResultNames(labNameFrequencies));
-  renderLabResultNames(labNameFrequencies);
-  const medLabCount = samples.filter((record) => containsLabFinding(record, 'medetomidine')).length;
-  $('#medLabCount').textContent = medLabCount.toLocaleString();
-  $('#medLabRate').textContent = `of ${samples.length.toLocaleString()} samples with lab results`;
-  renderLabRankings(samples);
+  const nameFrequencies = sampleFindingFrequencies(samples);
+  $('#distinctSubstanceCount').textContent = nameFrequencies.length.toLocaleString();
+  $('#distinctSubstanceNote').textContent = `across ${samples.length.toLocaleString()} samples with FTIR or lab results.`;
+  $('#substanceListTotal').textContent = `${nameFrequencies.length.toLocaleString()} names`;
+  $('#substanceSearch').addEventListener('input', () => renderSubstanceNames(nameFrequencies));
+  renderSubstanceNames(nameFrequencies);
+  const medCount = samples.filter((record) => sampleFindings(record).has('medetomidine')).length;
+  $('#medCount').textContent = medCount.toLocaleString();
+  $('#medRate').textContent = `of ${samples.length.toLocaleString()} samples with test results`;
+  renderFindingRankings(samples);
   renderMonthBars(samples);
 }
 
