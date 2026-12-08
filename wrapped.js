@@ -83,6 +83,38 @@ function hasTestResults(record) {
   return Boolean(resultText(record, 'lab') || resultText(record, 'ftir'));
 }
 
+function mergePipeValues(first, second) {
+  const values = new Map();
+  [first, second].forEach((text) => String(text || '').split('|').map((value) => value.trim()).filter(Boolean).forEach((value) => {
+    const key = value.toLocaleLowerCase().replace(/\s+/g, ' ');
+    if (!values.has(key)) values.set(key, value);
+  }));
+  return [...values.values()].join('|');
+}
+
+function mergeSampleRecords(records) {
+  const samples = [];
+  const bySample = new Map();
+  records.forEach((record) => {
+    const labCode = String(record.labCode || '').trim().toLocaleLowerCase();
+    const date = sampleDate(record.acquiredOn);
+    const key = labCode && date
+      ? `${labCode}|${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`
+      : '';
+    let sample = key ? bySample.get(key) : null;
+    if (!sample) {
+      sample = { ...record, labTestingSubstances: '', labTestingResults: '', ftirSubstances: '', ftirResult: '' };
+      samples.push(sample);
+      if (key) bySample.set(key, sample);
+    }
+    sample.labTestingSubstances = mergePipeValues(sample.labTestingSubstances, resultText(record, 'lab'));
+    sample.ftirSubstances = mergePipeValues(sample.ftirSubstances, resultText(record, 'ftir'));
+    sample.suspected = mergePipeValues(sample.suspected, record.suspected);
+    if (!sample.town && record.town) sample.town = record.town;
+  });
+  return samples;
+}
+
 function sampleFindingFrequencies(records) {
   const names = new Map();
   records.forEach((record) => sampleFindings(record).forEach((name, key) => {
@@ -150,7 +182,7 @@ function renderWrapped(records) {
     const date = sampleDate(record.acquiredOn);
     return date && date.getFullYear() === year;
   });
-  const samples = yearRecords.filter(hasTestResults);
+  const samples = mergeSampleRecords(yearRecords).filter(hasTestResults);
   if (!samples.length) throw new Error('No 2026 test-result records were found.');
 
   const dates = samples.map((record) => sampleDate(record.acquiredOn)).sort((a, b) => a - b);
