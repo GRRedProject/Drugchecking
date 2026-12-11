@@ -155,7 +155,7 @@ function renderExpectedComparison(records, substance, containerId) {
     group.total += 1; if (labSubstances(record).some((name) => labKey(name) === labKey(substance))) group.detections += 1;
   });
   const rate = group.total ? group.detections / group.total * 100 : 0; const percent = rate.toFixed(1);
-  $(containerId).innerHTML = `<div class="expected-row"><div class="expected-row-head"><strong>${percent}%</strong><span>${group.label} samples</span></div><div class="expected-track" role="progressbar" aria-label="${escapeHTML(substance)} detections among lab-tested suspected opioid samples" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}"><span style="width:${rate.toFixed(2)}%"></span></div><p>${group.detections.toLocaleString()} of ${group.total.toLocaleString()} lab-tested samples</p></div>`;
+  $(containerId).innerHTML = `<div class="expected-row"><div class="expected-row-head"><span>${group.label}</span><strong>${percent}%</strong></div><div class="expected-track" role="progressbar" aria-label="${escapeHTML(substance)} detections among lab-tested suspected opioid samples" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}"><span style="width:${rate.toFixed(2)}%"></span></div><p>${group.detections.toLocaleString()} of ${group.total.toLocaleString()} lab-tested samples</p></div>`;
 }
 function renderLabSubstanceAverage(records) {
   const counts = records.flatMap((record) => {
