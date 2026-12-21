@@ -107,7 +107,7 @@ function dateInputValue(date) { return `${date.getFullYear()}-${String(date.getM
 function dateFromInput(value, endOfDay = false) { if (!value) return null; const [year, month, day] = value.split('-').map(Number); return new Date(year, month - 1, day, endOfDay ? 23 : 0, endOfDay ? 59 : 0, endOfDay ? 59 : 0, endOfDay ? 999 : 0); }
 function defaultDateRange(months = 6) {
   const today = new Date();
-  const through = new Date(today.getFullYear(), today.getMonth(), 0);
+  const through = today;
   const start = new Date(through.getFullYear(), through.getMonth() - months + 1, 1);
   $('#dateStart').value = dateInputValue(start); $('#dateEnd').value = dateInputValue(through);
 }
@@ -186,7 +186,17 @@ function render(records) {
 }
 async function init() {
   try {
-    const response = await fetch('data/records.json', { cache: 'no-store' }); if (!response.ok) throw new Error('Data unavailable'); allRecords = (await response.json()).records || [];
+    let payload;
+    try {
+      const liveResponse = await fetch('/api/records', { cache: 'no-store' });
+      if (liveResponse.ok) payload = await liveResponse.json();
+    } catch { /* Static hosting uses the published snapshot below. */ }
+    if (!payload || !Array.isArray(payload.records)) {
+      const snapshotResponse = await fetch('data/records.json', { cache: 'no-store' });
+      if (!snapshotResponse.ok) throw new Error('Data unavailable');
+      payload = await snapshotResponse.json();
+    }
+    allRecords = Array.isArray(payload.records) ? payload.records : [];
     populateTrendFilters(allRecords);
     $('#applyDateRange').addEventListener('click', () => { $('#rangeSixMonths').setAttribute('aria-pressed', 'false'); $('#rangeThreeMonths').setAttribute('aria-pressed', 'false'); applyDateRange(); });
     $('#rangeSixMonths').addEventListener('click', () => { defaultDateRange(6); $('#rangeSixMonths').setAttribute('aria-pressed', 'true'); $('#rangeThreeMonths').setAttribute('aria-pressed', 'false'); applyDateRange(); });

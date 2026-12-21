@@ -2,7 +2,7 @@
 
 A GitHub Pages site with drug trend charts, a searchable sample explorer, a 2026 year-in-review, and resources for West Michigan harm reduction, drug checking, naloxone, treatment, and support.
 
-The trend charts count FTIR substance descriptions that mention each substance. The line shows that count as a share of all samples acquired in the same month. The bars use the left axis and the share line uses the right axis.
+The trend charts use complementary lab results. When the dashboard runs through the local server, the trends page reads the current database through the approved-field API. The public GitHub Pages site reads the published `data/records.json` snapshot.
 
 ## Public site
 
@@ -12,7 +12,7 @@ After the GitHub Pages workflow completes, the dashboard is available at:
 
 ## Refresh the published snapshot
 
-When new results are in the local PostgreSQL database, double-click **Update Website Data.bat** in this folder. It refreshes the approved snapshot, pushes it to GitHub, waits for GitHub Actions to publish the site, and checks that the live data matches. Leave the window open until it says **Website updated**. If publishing fails, it prints the deployment link.
+When new results are in the local PostgreSQL database, the trends page served locally reflects them on reload. To update the public site, double-click **Update Website Data.bat** in this folder. It refreshes the approved snapshot, pushes it to GitHub, waits for GitHub Actions to publish the site, and checks that the live data matches. Leave the window open until it says **Website updated**. If publishing fails, it prints the deployment link.
 
 You can also run it from PowerShell:
 
